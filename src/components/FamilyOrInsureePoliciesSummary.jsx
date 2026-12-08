@@ -1,20 +1,12 @@
 import React from "react";
 import { connect } from "react-redux";
 import { bindActionCreators } from "redux";
-import { injectIntl } from "react-intl";
 import clsx from "clsx";
 import { styled } from "@mui/material/styles";
 import { Divider, Grid, Paper, Typography, FormControlLabel, Checkbox, IconButton, Button } from "@mui/material";
-import { GetIconComponent } from "@openimis/fe-core";
-import PolicyDetailsCollapse from "./PolicyDetailsCollapse";
-
-const AddIcon = GetIconComponent("Add")
-const RenewIcon = GetIconComponent("Autorenew")
-const DeleteIcon = GetIconComponent("Delete")
-const SuspendIcon = GetIconComponent("Pause")
-
-
 import {
+  GetIconComponent,
+  injectIntl,
   Table,
   PagedDataHandler,
   formatMessage,
@@ -30,29 +22,36 @@ import {
   journalize,
   AmountInput,
 } from "@openimis/fe-core";
+import PolicyDetailsCollapse from "./PolicyDetailsCollapse";
+
 import { fetchFamilyOrInsureePolicies, selectPolicy, deletePolicy, suspendPolicy } from "../actions";
 import { RIGHT_POLICY_ADD } from "../constants";
 import { policyLabel, canDeletePolicy, canSuspendPolicy, canRenewPolicy } from "../utils/utils";
 
+const AddIcon = GetIconComponent("Add")
+const RenewIcon = GetIconComponent("Autorenew")
+const DeleteIcon = GetIconComponent("Delete")
+const SuspendIcon = GetIconComponent("Pause")
+
 const StyledPaper = styled(Paper)(({ theme }) => ({
-  ...theme?.paper?.paper ?? {},
+  ...theme?.paper?.paper,
 }));
 
 const StyledPaperHeader = styled('div')(({ theme }) => ({
-  ...theme?.paper?.header ?? {},
+  ...theme?.paper?.header,
 }));
 
 const StyledTableTitle = styled('div')(({ theme }) => ({
-  ...theme?.table?.title ?? {},
+  ...theme?.table?.title,
 }));
 
 const StyledTitle = styled('div')(({ theme }) => ({
-  ...theme?.table?.title ?? {},
+  ...theme?.table?.title,
   padding: 0,
 }));
 
 const StyledFab = styled('div')(({ theme }) => ({
-  ...theme?.fab ?? {},
+  ...theme?.fab,
 }));
 
 const StyledButton = styled('div')(({ theme }) => ({
@@ -121,7 +120,6 @@ class FamilyOrInsureePoliciesSummary extends PagedDataHandler {
   componentDidMount() {
     this.setState(
       {
-        confirmedAction: null,
         onlyActiveOrLastExpired: this.onlyActiveOrLastExpired,
         orderBy: this.orderByExpiryDate,
       },
@@ -132,8 +130,6 @@ class FamilyOrInsureePoliciesSummary extends PagedDataHandler {
   componentDidUpdate(prevProps, prevState, snapshot) {
     if (this.insureeChanged(prevProps) || this.familyChanged(prevProps)) {
       this.query();
-    } else if (!prevProps.confirmed && this.props.confirmed && !!this.state.confirmedAction) {
-      this.state.confirmedAction();
     } else if (prevProps.submittingMutation && !this.props.submittingMutation) {
       this.props.journalize(this.props.mutation);
       this.setState({ reset: this.state.reset + 1 });
@@ -155,45 +151,41 @@ class FamilyOrInsureePoliciesSummary extends PagedDataHandler {
 
   confirmSuspend = (policy) => {
     policy.family = this.props.family;
-    let confirmedAction = () =>
-      this.props.suspendPolicy(
-        this.props.modulesManager,
-        policy,
-        formatMessageWithValues(this.props.intl, "policy", "SuspendPolicy.mutationLabel", {
-          policy: policyLabel(this.props.modulesManager, policy),
-        })
-      );
-    let confirm = (e) =>
-      this.props.coreConfirm(
-        formatMessageWithValues(this.props.intl, "policy", "suspendPolicyDialog.title", {
-          label: policyLabel(this.props.modulesManager, policy),
-        }),
-        formatMessageWithValues(this.props.intl, "policy", "suspendPolicyDialog.message", {
-          label: policyLabel(this.props.modulesManager, policy),
-        })
-      );
-    this.setState({ confirmedAction }, confirm);
+    this.props.coreConfirm(
+      formatMessageWithValues(this.props.intl, "policy", "suspendPolicyDialog.title", {
+        label: policyLabel(this.props.modulesManager, policy),
+      }),
+      formatMessageWithValues(this.props.intl, "policy", "suspendPolicyDialog.message", {
+        label: policyLabel(this.props.modulesManager, policy),
+      }),
+      { onConfirm: () =>
+    this.props.suspendPolicy(
+      this.props.modulesManager,
+      policy,
+      formatMessageWithValues(this.props.intl, "policy", "SuspendPolicy.mutationLabel", {
+        policy: policyLabel(this.props.modulesManager, policy),
+      })
+    ) },
+    );
   };
 
   confirmDelete = (policy) => {
-    let confirmedAction = () =>
-      this.props.deletePolicy(
-        this.props.modulesManager,
-        policy,
-        formatMessageWithValues(this.props.intl, "policy", "DeletePolicy.mutationLabel", {
-          policy: policyLabel(this.props.modulesManager, policy),
-        })
-      );
-    let confirm = (e) =>
-      this.props.coreConfirm(
-        formatMessageWithValues(this.props.intl, "policy", "deletePolicyDialog.title", {
-          label: policyLabel(this.props.modulesManager, policy),
-        }),
-        formatMessageWithValues(this.props.intl, "policy", "deletePolicyDialog.message", {
-          label: policyLabel(this.props.modulesManager, policy),
-        })
-      );
-    this.setState({ confirmedAction }, confirm);
+    this.props.coreConfirm(
+      formatMessageWithValues(this.props.intl, "policy", "deletePolicyDialog.title", {
+        label: policyLabel(this.props.modulesManager, policy),
+      }),
+      formatMessageWithValues(this.props.intl, "policy", "deletePolicyDialog.message", {
+        label: policyLabel(this.props.modulesManager, policy),
+      }),
+      { onConfirm: () =>
+    this.props.deletePolicy(
+      this.props.modulesManager,
+      policy,
+      formatMessageWithValues(this.props.intl, "policy", "DeletePolicy.mutationLabel", {
+        policy: policyLabel(this.props.modulesManager, policy),
+      })
+    ) },
+    );
   };
 
   onDoubleClick = (i, newTab = false) => {
@@ -460,15 +452,18 @@ class FamilyOrInsureePoliciesSummary extends PagedDataHandler {
       <StyledPaper className={className}>
         <Grid
           container
-          justifyContent="space-between"
-          alignItems="center"
           className={clsx("paperHeader", "tableTitle")}
-        >
+          sx={{
+            justifyContent: "space-between",
+            alignItems: "center"
+          }}>
           <Grid>
             <StyledTitle>{this.header()}</StyledTitle>
           </Grid>
           <Grid>
-            <Grid container alignItems="center" spacing={3}>
+            <Grid container spacing={3} sx={{
+              alignItems: "center"
+            }}>
               <Grid>
                 <FormControlLabel
                   control={
@@ -541,7 +536,6 @@ const mapStateToProps = (state) => ({
   family: state.insuree.family || {},
   insureeEnquiry: state?.insuree?.insureeEnquiry,
   insuree: state.insuree.insuree,
-  confirmed: state.core.confirmed,
   submittingMutation: state.policy.submittingMutation,
   mutation: state.policy.mutation,
 });

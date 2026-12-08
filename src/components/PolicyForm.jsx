@@ -1,7 +1,6 @@
 import React, { Component, Fragment } from "react";
 import _ from "lodash";
 import { connect } from "react-redux";
-import { injectIntl } from "react-intl";
 import moment from "moment";
 
 import { styled } from "@mui/material/styles";
@@ -19,6 +18,7 @@ import {
   toISODate,
   withHistory,
   withModulesManager,
+  injectIntl,
 } from "@openimis/fe-core";
 import PolicyMasterPanel from "./PolicyMasterPanel";
 import { fetchPolicyFull, fetchPolicyValues, fetchFamily } from "../actions";
@@ -34,7 +34,7 @@ import {
 import { policyLabel } from "../utils/utils";
 
 const StyledPage = styled('div')(({ theme }) => ({
-  ...theme?.page ?? {},
+  ...(theme?.page ?? {}),
 }));
 
 const POLICY_HEAD_PANEL_CONTRIBUTION_KEY = "policy.Policy.headPanel";
@@ -267,16 +267,16 @@ class PolicyForm extends Component {
     if (!this.state.policy.enrollDate) return false;
     if (!this.state.policy.startDate) return false;
     if (!this.state.policy.expiryDate) return false;
+    const age = this.verifyAge(this.state.dob)
     if (this.state.policy.product.ageMaximal != null && this.state.policy.product.ageMinimal != null) {
-      const age = this.verifyAge(this.state.dob)
       const { ageMinimal, ageMaximal } = this.state.policy.product;
       if (!(ageMinimal === 0 && ageMaximal === 0) && 
           (age < ageMinimal || age > ageMaximal)) {
         return false;
       }
-    } else if (this.state.policy.product.ageMinimal == null && this.state.policy.product.ageMaximal != null && Age >= this.state.policy.product.ageMaximal) {
+    } else if (this.state.policy.product.ageMinimal == null && this.state.policy.product.ageMaximal != null && age >= this.state.policy.product.ageMaximal) {
       return false;
-    } else if (this.state.policy.product.ageMaximal == null && this.state.policy.product.ageMinimal != null && Age <= this.state.policy.product.ageMinimal) {
+    } else if (this.state.policy.product.ageMaximal == null && this.state.policy.product.ageMinimal != null && age <= this.state.policy.product.ageMinimal) {
       return false;
     }
     if (!this.state.policy.value) return false;
@@ -292,16 +292,15 @@ class PolicyForm extends Component {
     this.dispatchExpiryDate(policy)
   };
 
-  dispatchExpiryDate = (policy) =>{
-    this.props.coreAlert(
-      formatMessage(this.props.intl, "policy", "policy.dispatchExpiryDate.title"),
-      formatMessageWithValues(this.props.intl, "policy", "dispatchExpiryDate.message",
-      {
+  dispatchExpiryDate = (policy) => {
+    this.props.coreAlert({
+      type: "info",
+      title: formatMessage(this.props.intl, "policy", "dispatchExpiryDate.title"),
+      message: formatMessageWithValues(this.props.intl, "policy", "dispatchExpiryDate.message", {
         label: policy.expiryDate,
-      })
-      )
-
-  }
+      }),
+    });
+  };
 
   render() {
     const {

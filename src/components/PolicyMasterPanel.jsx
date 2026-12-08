@@ -2,7 +2,6 @@ import React from "react";
 import { connect } from "react-redux";
 import { bindActionCreators } from "redux";
 import { styled } from "@mui/material/styles";
-import { injectIntl } from "react-intl";
 import {
   Paper,
   Grid,
@@ -12,11 +11,10 @@ import {
   FormControlLabel,
   Checkbox,
 } from "@mui/material";
-import { GetIconComponent, withModulesManager } from "@openimis/fe-core";
-const RenewIcon = GetIconComponent("Autorenew")
-const DeleteIcon = GetIconComponent("Delete")
-const SuspendIcon = GetIconComponent("Pause")
 import {
+  GetIconComponent,
+  withModulesManager,
+  injectIntl,
   formatMessage,
   formatMessageWithValues,
   withTooltip,
@@ -46,16 +44,20 @@ import {
   getProductsOrContributions,
 } from "../constants";
 
+const RenewIcon = GetIconComponent("Autorenew")
+const DeleteIcon = GetIconComponent("Delete")
+const SuspendIcon = GetIconComponent("Pause")
+
 const StyledPaper = styled(Paper)(({ theme }) => ({
-  ...theme?.paper?.paper ?? {},
+  ...theme?.paper?.paper,
 }));
 
 const StyledTableTitle = styled('div')(({ theme }) => ({
-  ...theme?.table?.title ?? {},
+  ...theme?.table?.title,
 }));
 
 const StyledItem = styled('div')(({ theme }) => ({
-  ...theme?.paper?.item ?? {},
+  ...theme?.paper?.item,
 }));
 
 const POLICY_POLICY_CONTRIBUTION_KEY = "policy.Policy";
@@ -132,9 +134,7 @@ class PolicyMasterPanel extends FormPanel {
   }
 
   componentDidUpdate(prevProps, prevState, snapshot) {
-    if (!prevProps.confirmed && this.props.confirmed) {
-      this.state.confirmedAction();
-    } else if (prevProps.submittingMutation && !this.props.submittingMutation) {
+    if (prevProps.submittingMutation && !this.props.submittingMutation) {
       this.props.journalize(this.props.mutation);
       this.setState({ reset: this.state.reset + 1 });
     }
@@ -190,68 +190,64 @@ class PolicyMasterPanel extends FormPanel {
 
   confirmSuspend = () => {
     let policy = this.props.edited;
-    let confirmedAction = () =>
-      this.props.suspendPolicy(
-        this.props.modulesManager,
-        policy,
-        formatMessageWithValues(
-          this.props.intl,
-          "policy",
-          "SuspendPolicy.mutationLabel",
-          { policy: policyLabel(this.props.modulesManager, policy) }
-        )
-      );
-    let confirm = (e) =>
-      this.props.coreConfirm(
-        formatMessageWithValues(
-          this.props.intl,
-          "policy",
-          "suspendPolicyDialog.title",
-          { label: policyLabel(this.props.modulesManager, policy) }
-        ),
-        formatMessageWithValues(
-          this.props.intl,
-          "policy",
-          "suspendPolicyDialog.message",
-          {
-            label: policyLabel(this.props.modulesManager, policy),
-          }
-        )
-      );
-    this.setState({ confirmedAction }, confirm);
+    this.props.coreConfirm(
+      formatMessageWithValues(
+        this.props.intl,
+        "policy",
+        "suspendPolicyDialog.title",
+        { label: policyLabel(this.props.modulesManager, policy) }
+      ),
+      formatMessageWithValues(
+        this.props.intl,
+        "policy",
+        "suspendPolicyDialog.message",
+        {
+          label: policyLabel(this.props.modulesManager, policy),
+        }
+      ),
+      { onConfirm: () =>
+    this.props.suspendPolicy(
+      this.props.modulesManager,
+      policy,
+      formatMessageWithValues(
+        this.props.intl,
+        "policy",
+        "SuspendPolicy.mutationLabel",
+        { policy: policyLabel(this.props.modulesManager, policy) }
+      )
+    ) },
+    );
   };
 
   confirmDelete = () => {
     let policy = this.props.edited;
-    let confirmedAction = () =>
-      this.props.deletePolicy(
-        this.props.modulesManager,
-        policy,
-        formatMessageWithValues(
-          this.props.intl,
-          "policy",
-          "DeletePolicy.mutationLabel",
-          { policy: policyLabel(this.props.modulesManager, policy) }
-        )
-      );
-    let confirm = (e) =>
-      this.props.coreConfirm(
-        formatMessageWithValues(
-          this.props.intl,
-          "policy",
-          "deletePolicyDialog.title",
-          { label: policyLabel(this.props.modulesManager, policy) }
-        ),
-        formatMessageWithValues(
-          this.props.intl,
-          "policy",
-          "deletePolicyDialog.message",
-          {
-            label: policyLabel(this.props.modulesManager, policy),
-          }
-        )
-      );
-    this.setState({ confirmedAction }, confirm);
+    this.props.coreConfirm(
+      formatMessageWithValues(
+        this.props.intl,
+        "policy",
+        "deletePolicyDialog.title",
+        { label: policyLabel(this.props.modulesManager, policy) }
+      ),
+      formatMessageWithValues(
+        this.props.intl,
+        "policy",
+        "deletePolicyDialog.message",
+        {
+          label: policyLabel(this.props.modulesManager, policy),
+        }
+      ),
+      { onConfirm: () =>
+    this.props.deletePolicy(
+      this.props.modulesManager,
+      policy,
+      formatMessageWithValues(
+        this.props.intl,
+        "policy",
+        "DeletePolicy.mutationLabel",
+        { policy: policyLabel(this.props.modulesManager, policy) }
+      )
+    ) },
+    );
   };
 
   canDelete = (policy) => canDeletePolicy(this.props.rights, policy);
@@ -325,7 +321,9 @@ class PolicyMasterPanel extends FormPanel {
                 </Typography>
               </Grid>
               <Grid size={9}>
-                <Grid container justifyContent="flex-end">
+                <Grid container sx={{
+                  justifyContent: "flex-end"
+                }}>
                   {!!actions &&
                     actions.map((a, idx) => {
                       return (
@@ -575,7 +573,6 @@ const mapStateToProps = (state) => ({
       : [],
   fetchingPolicyValues: state.policy.fetchingPolicyValues,
   errorPolicyValues: state.policy.errorPolicyValues,
-  confirmed: state.core.confirmed,
   submittingMutation: state.policy.submittingMutation,
   mutation: state.policy.mutation,
 });
