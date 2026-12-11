@@ -22,6 +22,7 @@ const REFS = {
   "location.Location.FlatProjection": "id,code,name",
 };
 const mm = {
+  getConf: (_module, _key, defaultValue) => defaultValue,
   getRef: (key) => REFS[key],
   getProjection: () => "{id,code}",
 };
